@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ネコとそうじき — スクロールで横に走る追いかけっこ</title>
+<meta name="description" content="スクロールすると、そうじきがネコを追いかけて横へ走る。上へもどすと、追いかける側が入れ替わる。">
+<link rel="canonical" href="https://torifo.github.io/sideways-chase-web/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ネコとそうじき">
+<meta property="og:description" content="スクロールすると、そうじきがネコを追いかけて横へ走る。上へもどすと、追いかける側が入れ替わる。">
+<meta property="og:url" content="https://torifo.github.io/sideways-chase-web/">
+<meta property="og:image" content="https://torifo.github.io/sideways-chase-web/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="黒いネコを、ロボットそうじきが追いかけている絵">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f2b63c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M0 0h24v24H0z' fill='%23f2b63c'/><path d='M5 4l4 4h6l4-4v11a7 7 0 0 1-14 0z' fill='%231f1a2e'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage" id="stage">
+  <main class="world" id="world">
+    <svg id="set" aria-hidden="true"></svg>
+    <section class="card title" style="--x:0;--y:150"><h1 id="title">ネコとそうじき</h1><p>スクロールすると、横へ走る。</p></section>
+    <section class="card" style="--x:1530;--y:170"><h2>そうじの時間</h2><p>スイッチが入ると、ネコは逃げる。<br>そうじきは、床をきれいにしたいだけ。</p></section>
+    <section class="card" style="--x:3640;--y:160"><h2>走るふたり</h2><p class="pair"><b>ネコ</b><span>机もソファも、通り道。</span><b>そうじき</b><span>すみっこまで、あきらめない。</span></p></section>
+    <section class="card" style="--x:5330;--y:170"><h2>もどると、逆になる</h2><p>上へスクロールすると、<br>こんどはネコが追いかける番。</p></section>
+    <section class="card night" id="end" style="--x:8060;--y:190"><h2>電池が切れたら、休戦</h2><p>おやすみなさい。</p><p><a class="btn" href="#stage" id="again">もう一回走る</a></p></section>
+    <svg id="cast" aria-hidden="true"></svg>
+  </main>
+  <svg id="front" aria-hidden="true"></svg>
+</div>
+<div id="track" aria-hidden="true"></div>
+<div id="small" aria-hidden="true"></div>
+<script src="script.js"></script>
+</body>
+</html>
