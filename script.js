@@ -121,20 +121,25 @@
   const radio = (name, value, on, inside, label) => `<label><input type="radio" name="${name}" value="${value}" ${on ? 'checked' : ''} aria-label="${label}">${inside}</label>`;
   $('kinds').insertAdjacentHTML('beforeend', kinds.map((k) => radio('neko', k, k === kind, '<i></i>', Neko.KINDS[k].name)).join('') + '<s></s>');
   $('ages').insertAdjacentHTML('beforeend', radio('ko', 0, !kid, '<span>おとな</span>', 'おとな') + radio('ko', 1, kid, '<span>子猫</span>', '子猫') + '<s></s>');
-  const open = (on) => { pick.classList.toggle('open', on); $('pickBtn').setAttribute('aria-expanded', on); $('pickBox').inert = !on; };
-  const choose = (first) => {
+  const icons = pick.querySelectorAll('#kinds i'), btn = $('pickBtn');
+  const open = (on, focus = on ? document.activeElement === btn : $('pickBox').contains(document.activeElement)) => {
+    pick.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); $('pickBox').inert = !on;
+    if (focus) (on ? pick.querySelector('#kinds :checked') : btn).focus({ preventScroll: true });
+  };
+  const choose = (changed) => {
     cat = Neko.make($('catBody'), kind, kid);
-    kinds.forEach((k, i) => { pick.querySelectorAll('#kinds i')[i].innerHTML = Neko.face(k, kid); });
-    $('kinds').style.setProperty('--i', kinds.indexOf(kind)); $('ages').style.setProperty('--i', +kid);
-    $('pickBtn').firstElementChild.innerHTML = Neko.face(kind, kid);
+    if (changed !== 'neko') icons.forEach((icon, i) => { icon.innerHTML = Neko.face(kinds[i], kid); });
+    const i = kinds.indexOf(kind);
+    $('kinds').style.setProperty('--i', i); $('ages').style.setProperty('--i', +kid);
+    btn.firstElementChild.replaceChildren(icons[i].firstElementChild.cloneNode(true));
     $('pickName').textContent = Neko.KINDS[kind].name + (kid ? 'の子猫' : '');
-    if (first) return;
+    if (!changed) return;
     swap = performance.now(); idle = Math.min(idle, 4.5); wake();
     const u = new URL(location); u.searchParams.set('neko', kind); u.searchParams.set('ko', +kid); history.replaceState(history.state, '', u);
   };
-  pick.addEventListener('change', (e) => { if (e.target.name === 'neko') kind = e.target.value; else kid = e.target.value === '1'; choose(); });
-  $('pickBtn').onclick = () => { open(!pick.classList.contains('open')); if (pick.classList.contains('open')) pick.querySelector('#kinds :checked').focus({ preventScroll: true }); };
-  pick.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pick.classList.contains('open')) { open(false); $('pickBtn').focus(); } });
+  pick.addEventListener('change', (e) => { if (e.target.name === 'neko') kind = e.target.value; else kid = e.target.value === '1'; choose(e.target.name); });
+  btn.onclick = () => open(!pick.classList.contains('open'), true);
+  pick.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pick.classList.contains('open')) open(false); });
 
   // ---------- 1 コマ ----------
   let cat, look = 1, swap = -9, was = 0; // いまのネコ・頭の向き・入れ替えた時刻・前に止まっていた場所
@@ -176,8 +181,12 @@
     const turn = Math.abs(face) < .12 ? .12 * Math.sign(face || 1) : face;
     const pop = clamp((now - swap) / 380), hush = home ? 1 : rest * (hop ? 0 : 1), back = dir > 0 && hush > .6 && !home && !way.air ? -1 : 1; // 逃げて止まったら、うしろのそうじきを見る
     look += (back - look) * (1 - Math.exp(-dt * 16));
-    at('cat', `translate(${f1(cx)} ${f1(FLOOR - y - 34 * Math.sin(Math.PI * pop))}) scale(${home ? 1 : wide(face, .4).toFixed(3)} 1) rotate(${f1(way.air && !hop ? way.tilt * smooth(Math.min(way.t, 1 - way.t) * 4) : 0)} 0 -70)`);
-    cat.draw(poseCat(cx, way, home ? 1 : hop, home || cx >= DOCK && !hop ? 0 : rest, t), wide(look, .55), home ? 'sleep' : hop ? 'calm' : hush > .5 ? 'calm' : dir < 0 ? 'hunt' : 'scared', home ? 8 : 5 * (1 - rest));
+    // 振り返る途中で、体は細くなっても、顔はつぶさない
+    const width = home ? 1 : wide(face, .6), head = wide(look, .9) * Math.max(1, .9 / Math.abs(width));
+    at('cat', `translate(${f1(cx)} ${f1(FLOOR - y - 34 * Math.sin(Math.PI * pop))}) scale(${width.toFixed(3)} 1) rotate(${f1(way.air && !hop ? way.tilt * smooth(Math.min(way.t, 1 - way.t) * 4) : 0)} 0 -70)`);
+    const pose = home ? Neko.NAP : poseCat(cx, way, hop, cx >= DOCK && !hop ? 0 : rest, t);
+    const mood = home ? 'sleep' : hop || hush > .5 ? 'calm' : dir < 0 ? 'hunt' : 'scared';
+    cat.draw(pose, head, mood, home ? 8 : 5 * (1 - rest), rest > .9 && idle < 4.5 && t % 2.6 < .13);
     $('zzz').style.display = home ? '' : 'none'; at('zzz', `translate(${f1(cat.top[0] + 6)} ${f1(cat.top[1] - 4)})`);
     // 追われる側に回ったほうの頭の上に「！」
     const g = (now - turned) / 620, run = dir > 0 ? [cx + cat.top[0], FLOOR - way.y + cat.top[1] - 14] : [vx, FLOOR - 86];
@@ -214,5 +223,5 @@
   // Tab で文章の中のリンクへ移ったら、そこまで走る
   document.addEventListener('focusin', (e) => { const c = e.target.closest('.card'); if (c) { $('stage').scrollTo(0, 0); scrollTo({ top: Math.min(1, +c.style.getPropertyValue('--x') / END) * maxScroll(), behavior: 'smooth' }); } });
   document.fonts.ready.then(() => { shape = ''; size(); wake(); });
-  choose(true); size(); cam = was = goal(); open(cam < 60); wake();
+  choose(); size(); cam = was = goal(); open(cam < 60); wake();
 })();
