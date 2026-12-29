@@ -13,10 +13,10 @@
 <meta property="og:image" content="https://torifo.github.io/sideways-chase-web/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="黒いネコを、ロボットそうじきが追いかけている絵">
+<meta property="og:image:alt" content="三毛の子猫を、ロボットそうじきが追いかけている絵">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f2b63c">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M0 0h24v24H0z' fill='%23f2b63c'/><path d='M5 4l4 4h6l4-4v11a7 7 0 0 1-14 0z' fill='%231f1a2e'/></svg>">
+<link rel="icon" type="image/svg+xml" href="docs/images/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
@@ -35,8 +35,17 @@
   </main>
   <svg id="front" aria-hidden="true"></svg>
 </div>
+<div class="pick" id="pick">
+  <button type="button" id="pickBtn" aria-expanded="false" aria-controls="pickBox"><i></i><span>ネコをえらぶ</span></button>
+  <div id="pickBox">
+    <p id="pickName" aria-live="polite"></p>
+    <fieldset id="ages"><legend>おとなか子猫か</legend></fieldset>
+    <fieldset id="kinds"><legend>ネコの種類</legend></fieldset>
+  </div>
+</div>
 <div id="track" aria-hidden="true"></div>
 <div id="small" aria-hidden="true"></div>
+<script src="neko.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

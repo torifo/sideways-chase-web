@@ -32,6 +32,43 @@ html:not(.js) .night { background: #4b53a0; color: var(--cream); }
 .js .night { background: none; color: var(--cream); }
 .js .night::after { display: none; }
 .js .btn { min-height: 64px; margin-top: 14px; font-size: 24px; }
+
+/* ネコをえらぶ所。床の下の空いた所に置き、走っているあいだは小さなボタンにたたむ */
+.pick { display: none; }
+.js .pick { --pop: cubic-bezier(.3, 1.45, .5, 1); display: block; position: fixed; left: 0; right: 0; bottom: 14px; height: 0; z-index: 2; font-size: 16px; line-height: 1.2; }
+.pick i, .pick i svg { display: block; width: 44px; height: 44px; pointer-events: none; }
+.pick s { position: absolute; left: 0; pointer-events: none; transition: translate .42s var(--pop); }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pick fieldset { position: relative; display: flex; min-width: 0; padding: 0; border: 0; }
+.pick legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#pickBtn { position: absolute; left: 14px; bottom: 0; display: flex; align-items: center; gap: 6px; height: 52px; padding: 0 18px 0 8px; border: 3px solid var(--ink); border-radius: 26px; background: var(--cream); color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; transition: translate .35s var(--pop), opacity .2s, visibility .2s; }
+#pickBtn:hover { translate: 0 -3px; }
+#pickBtn:active { translate: 0 1px; }
+#pickBox { position: absolute; left: 50%; bottom: 0; translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 8px 14px; border: 3px solid var(--ink); border-radius: 18px; background: var(--cream); transition: translate .35s var(--pop), opacity .2s, visibility .2s; }
+.pick:not(.open) #pickBox { translate: -50% 40px; opacity: 0; visibility: hidden; }
+.pick.open #pickBtn { translate: 0 40px; opacity: 0; visibility: hidden; }
+/* 出る側は visibility をすぐ切り替える（キーボードの焦点を、開いたとたんに移すため） */
+.pick.open #pickBox, .pick:not(.open) #pickBtn { transition: translate .35s var(--pop), opacity .2s; }
+#pickName { width: 12.4em; font-weight: 800; text-align: center; }
+#ages { border-radius: 23px; background: #f1dcb4; }
+#ages label { position: relative; z-index: 1; display: grid; place-items: center; width: 68px; height: 46px; font-weight: 800; }
+#ages s { width: 68px; height: 46px; border-radius: 23px; border: 3px solid var(--ink); background: #f2b63c; translate: calc(var(--i) * 68px) 0; }
+#kinds label { position: relative; z-index: 1; display: grid; place-items: center; width: 50px; height: 50px; }
+#kinds i { transition: translate .35s var(--pop); }
+#kinds label:hover i { translate: 0 -3px; }
+#kinds label:active i { translate: 0 2px; }
+#kinds :checked + i { animation: hop .45s var(--pop); }
+#kinds s { width: 50px; height: 50px; border-radius: 14px; border: 3px solid var(--ink); background: #f2b63c; translate: calc(var(--i) * 50px) 0; }
+.pick :focus-visible { outline: none; }
+#pickBtn:focus-visible, .pick label:has(:focus-visible) { outline: 3px solid var(--red); outline-offset: 2px; border-radius: 16px; }
+@keyframes hop { 40% { translate: 0 -9px; scale: .94 1.08; } }
+@media (max-width: 860px) {
+  .js .pick { bottom: 10px; }
+  #pickBox { flex-wrap: wrap; justify-content: center; gap: 6px 10px; width: 336px; padding: 7px 6px; }
+  #pickName { width: 170px; font-size: 14px; }
+  #kinds label, #kinds s { width: 46px; }
+  #kinds s { translate: calc(var(--i) * 46px) 0; }
+}
 @media (max-width: 700px) {
   .js .title h1 { font-size: 84px; }
   .js .title { width: 620px; }

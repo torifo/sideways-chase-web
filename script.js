@@ -5,10 +5,11 @@
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
   const mix = (a, b, t) => a + (b - a) * t;
+  const wide = (n, least) => Math.max(least, Math.abs(n)) * (n < 0 ? -1 : 1); // 振り返る途中で、紙のように細くならないようにする
   document.documentElement.classList.add('js');
 
   const FLOOR = 690, DOCK = 7700;
-  let END = DOCK + 270, reach = 34, ahead = 172; // 終わりの位置・速いときに前へ出る幅・ネコの立ち位置（細い画面では内側に寄せる）
+  let END = DOCK + 270, reach = 34, ahead = 172, half = 700; // 終わりの位置・速いときに前へ出る幅・ネコの立ち位置（細い画面では内側に寄せる）・画面の半分の幅
   const INK = '#1f1a2e', CREAM = '#fff3dc', RED = '#d8432b', GOLD = '#f2b63c', MINT = '#8ecfb8', CORAL = '#ef7f64', BLUE = '#7fb4d9', NIGHT = '#4b53a0';
 
   // ---------- 部屋（色の版と線の版を、少しずらして刷った絵のように重ねる） ----------
@@ -74,8 +75,8 @@
   const STEPS = [[1950, 2390, FLOOR - 498], [4090, 4560, FLOOR - 520], [7030, 7270, FLOOR - 566]];
   const path = (x) => { // その場所でのネコの高さと、空中にいるか
     for (const [a, b, h] of STEPS) {
-      const up = (x - a + 190) / 190, down = (b + 190 - x) / 190, t = Math.min(up, down);
-      if (t > 0 && t < 1) return { y: h * smooth(t) + 62 * Math.sin(Math.PI * t), air: 1 };
+      const up = (x - a + 190) / 190, down = (b + 190 - x) / 190, t = Math.min(up, down), climb = (up < down) === (dir > 0);
+      if (t > 0 && t < 1) return { y: h * smooth(t) + 62 * Math.sin(Math.PI * t), air: 1, t: climb ? t : 1 - t, tilt: climb ? mix(-24, 4, t) : mix(20, -6, t) }; // のぼりは頭を上げ、おりは下げる
       if (t >= 1) return { y: h, air: 0 };
     }
     return { y: 0, air: 0 };
@@ -93,44 +94,18 @@
       <path id="brush" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
       <g id="sock"><path d="M82 -52h24v32l24 13q6 17 -15 15l-33 -15z" fill="${GOLD}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></g>
     </g></g>
-    <g id="cat"><g id="catRun" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path id="tail" stroke="${INK}" stroke-width="15"/>
-      <path id="far" stroke="#4a4266" stroke-width="17"/>
-      <path id="body" stroke="${INK}" stroke-width="58"/><path id="near" stroke="${INK}" stroke-width="18"/>
-      <path id="collar" stroke="${RED}" stroke-width="11"/>
-      <g id="head"><path d="M-30 -10L-26 -52L-2 -32H12L34 -54L36 -6Q36 26 4 28T-30 -10z" fill="${INK}"/>
-        <path d="M-20 -40l4 14 8 -5zM28 -42l-5 15 -8 -5z" fill="${CORAL}"/>
-        <g id="eyes"></g><path d="M34 6l10 4 -10 6z" fill="${CORAL}"/><path d="M26 12l34 -6M26 18l32 4" stroke="${CREAM}" stroke-width="2.5"/></g>
-    </g>
-    <g id="catNap"><path d="M-84 -8q-8 -66 70 -66 86 0 84 66z" fill="${INK}"/><path d="M-78 -10q40 22 120 4" fill="none" stroke="#4a4266" stroke-width="15" stroke-linecap="round"/>
-      <path d="M34 -46L32 -82L54 -66H70L92 -84L92 -42Q92 -10 62 -10T34 -46z" fill="${INK}"/><path d="M46 -40q7 8 14 0M70 -40q7 8 14 0" fill="none" stroke="${CREAM}" stroke-width="4" stroke-linecap="round"/><path d="M61 -28h9l-4 6z" fill="${CORAL}"/>
-      <g class="zzz" fill="${CREAM}" font-family="Dela Gothic One, sans-serif"><text x="104" y="-92" font-size="24">z</text><text x="128" y="-124" font-size="34">z</text><text x="160" y="-166" font-size="46">z</text></g></g></g>`;
+    <g id="cat"><g id="catBody"></g><g id="zzz" fill="${CREAM}" font-family="Dela Gothic One, sans-serif"><text x="10" y="0" font-size="24">z</text><text x="34" y="-32" font-size="34">z</text><text x="66" y="-74" font-size="46">z</text></g></g>`;
   $('cast').insertAdjacentHTML('beforeend', `<g id="gasp" fill="${CREAM}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"><path d="M-9 -52L-3 -14H9L19 -52zM-4 -4h14v13h-14z"/></g>`);
   const set = (id, d) => $(id).setAttribute('d', d);
   const at = (id, t) => $(id).setAttribute('transform', t);
   const f1 = (n) => n.toFixed(1);
-  // 2 本の骨の脚：付け根と足先から、ひざの位置を出す
-  const limb = (hx, hy, x, y, bend, l) => {
-    const dx = x - hx, dy = y - hy, d = Math.min(Math.hypot(dx, dy), 2 * l - 1), h = Math.sqrt(l * l - d * d / 4) * bend, n = Math.hypot(dx, dy) || 1;
-    const ex = hx + dx / n * d, ey = hy + dy / n * d;
-    return `M${f1(hx)} ${f1(hy)}L${f1((hx + ex) / 2 - dy / n * h)} ${f1((hy + ey) / 2 + dx / n * h)}L${f1(ex)} ${f1(ey)}l9 1`;
-  };
-  const drawCat = (ph, rest, air, chasing, t) => {
-    if (air) ph = .35;
-    const f = mix(Math.cos(ph), .1, rest), s = mix(Math.sin(ph), 0, rest);
-    const hx = -60 - 12 * f, hy = -90 + 9 * s, sx = 56 + 15 * f, sy = -90 - 7 * s;
-    const front = (o) => [mix(sx + 66 * Math.cos(ph + o), 54 + o * 22, rest), mix(-Math.max(0, -Math.sin(ph + o)) * 36, 0, rest) - air * 22];
-    const hind = (o) => [mix(hx - 66 * Math.cos(ph + o), -58 + o * 22, rest), mix(-Math.max(0, Math.sin(ph + o)) * 32, 0, rest) - air * 6];
-    const l = mix(50, 40, rest), L = (o) => limb(sx, sy + 14, ...front(o), 1, l) + limb(hx, hy + 10, ...hind(o), -1, l);
-    set('far', L(.55)); set('near', L(-.1));
-    set('body', `M${f1(hx)} ${f1(hy)}Q0 ${f1(-92 - 24 * (1 - f) + 8 * rest)} ${f1(sx)} ${f1(sy)}`);
-    const w = Math.sin(rest > .5 ? t * 2.6 : ph) * mix(20, 26, rest);
-    set('tail', `M${f1(hx - 18)} ${f1(hy - 8)}C${f1(hx - 70)} ${f1(hy - 6 + w * .3)} ${f1(hx - 74 + rest * 22)} ${f1(hy - 60 + w)} ${f1(hx - 112 + rest * 50 + w * rest)} ${f1(hy - 66 - rest * 40 - w * .4)}`);
-    set('collar', `M${f1(sx + 6)} ${f1(sy - 34)}L${f1(sx + 32)} ${f1(sy - 4)}`);
-    at('head', `translate(${f1(sx + 40)} ${f1(sy - 36 + 5 * s)}) ${rest > .6 && !chasing ? 'scale(-1 1)' : ''} rotate(${f1(-6 * f * (1 - rest))})`);
-    $('eyes').innerHTML = chasing && rest < .6
-      ? `<path d="M2 -14L26 -8L24 4L4 2z" fill="${CREAM}"/><circle cx="19" cy="-3" r="4.5" fill="${INK}"/>`
-      : `<ellipse cx="14" cy="-7" rx="12" ry="${rest > .6 ? 9 : 14}" fill="${CREAM}"/><circle cx="${rest > .6 ? 17 : 10}" cy="-6" r="4.5" fill="${INK}"/>`;
+  // ネコの姿勢。走りは進んだ距離、飛び乗りは高さ、止まったあとの立ち姿は時間で決める
+  const poseCat = (x, way, hop, rest, t) => {
+    const jump = hop ? Math.sin(Math.PI * hop) : way.air ? smooth(Math.min(way.t, 1 - way.t) * 4) : 0, k = hop || way.t;
+    let p = Neko.blend(Neko.run(x / cat.lap * Math.sign(face || 1)), Neko.STAND, hop ? 0 : rest * (1 - jump));
+    if (jump) p = Neko.blend(p, Neko.run(mix(.52, .95, k)), jump); // 後ろ脚で蹴る所から、前脚で着く所まで
+    if (hop > .55) p = Neko.blend(p, Neko.NAP, smooth((hop - .55) / .45));
+    return p.map((n, i) => i > 16 && i < 25 && i % 2 ? n + Math.sin(t * 2.4 - i * .3) * rest * (i - 15) * 2 : n); // しっぽの先ほど大きくゆれる
   };
   const EYES = { hunt: 'M32 -46l12 7M56 -39l12 -7', scared: 'M38 -45v8M60 -45v8', idle: 'M33 -41h11M55 -41h11', sleep: 'M33 -39q5 4 11 0M55 -39q5 4 11 0' };
 
@@ -140,7 +115,29 @@
   title.innerHTML = [...word].map((c) => `<span aria-hidden="true">${c}</span>`).join('');
   const letters = [...title.children], swings = [...document.querySelectorAll('.swing')];
 
+  // ---------- ネコをえらぶ ----------
+  const pick = $('pick'), kinds = Object.keys(Neko.KINDS), ask = new URLSearchParams(location.search);
+  let kind = kinds.includes(ask.get('neko')) ? ask.get('neko') : 'mike', kid = ask.has('ko') ? ask.get('ko') === '1' : !kinds.includes(ask.get('neko'));
+  const radio = (name, value, on, inside, label) => `<label><input type="radio" name="${name}" value="${value}" ${on ? 'checked' : ''} aria-label="${label}">${inside}</label>`;
+  $('kinds').insertAdjacentHTML('beforeend', kinds.map((k) => radio('neko', k, k === kind, '<i></i>', Neko.KINDS[k].name)).join('') + '<s></s>');
+  $('ages').insertAdjacentHTML('beforeend', radio('ko', 0, !kid, '<span>おとな</span>', 'おとな') + radio('ko', 1, kid, '<span>子猫</span>', '子猫') + '<s></s>');
+  const open = (on) => { pick.classList.toggle('open', on); $('pickBtn').setAttribute('aria-expanded', on); $('pickBox').inert = !on; };
+  const choose = (first) => {
+    cat = Neko.make($('catBody'), kind, kid);
+    kinds.forEach((k, i) => { pick.querySelectorAll('#kinds i')[i].innerHTML = Neko.face(k, kid); });
+    $('kinds').style.setProperty('--i', kinds.indexOf(kind)); $('ages').style.setProperty('--i', +kid);
+    $('pickBtn').firstElementChild.innerHTML = Neko.face(kind, kid);
+    $('pickName').textContent = Neko.KINDS[kind].name + (kid ? 'の子猫' : '');
+    if (first) return;
+    swap = performance.now(); idle = Math.min(idle, 4.5); wake();
+    const u = new URL(location); u.searchParams.set('neko', kind); u.searchParams.set('ko', +kid); history.replaceState(history.state, '', u);
+  };
+  pick.addEventListener('change', (e) => { if (e.target.name === 'neko') kind = e.target.value; else kid = e.target.value === '1'; choose(); });
+  $('pickBtn').onclick = () => { open(!pick.classList.contains('open')); if (pick.classList.contains('open')) pick.querySelector('#kinds :checked').focus({ preventScroll: true }); };
+  pick.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pick.classList.contains('open')) { open(false); $('pickBtn').focus(); } });
+
   // ---------- 1 コマ ----------
+  let cat, look = 1, swap = -9, was = 0; // いまのネコ・頭の向き・入れ替えた時刻・前に止まっていた場所
   let S = 1, top = 0, cam = 0, vel = 0, face = 1, dir = 1, idle = 0, turned = -9, before = 0, busy = false, homes = [];
   const maxScroll = () => document.documentElement.scrollHeight - innerHeight;
   const goal = () => clamp(scrollY / (maxScroll() || 1)) * END;
@@ -152,7 +149,7 @@
     shape = now;
     const keep = goal() / END;
     S = Math.min(VH / 900, innerWidth / 640);
-    const half = innerWidth / S / 2, tall = VH / S > 1100;
+    half = innerWidth / S / 2; const tall = VH / S > 1100;
     top = Math.max(0, VH * (tall ? .76 : .85) - 730 * S);
     END = DOCK + Math.min(270, half - 125); ahead = Math.min(172, half - 165); reach = clamp((half - 340) / 100) * 34;
     $('track').style.height = `${END * S * .8 + VH}px`;
@@ -173,15 +170,17 @@
     $('world').style.transform = `translate(${(-cam * S).toFixed(2)}px, ${top.toFixed(2)}px) scale(${S})`;
 
     // そうじきは左、ネコは右。並びは変えず、向きだけ変えると追う側が入れ替わる
-    const vx = Math.min(DOCK, cam - 178 + 46 * fast * dir), cx = Math.min(DOCK, cam + ahead + reach * fast * dir);
-    const hop = smooth((vx - (DOCK - 300)) / 210), home = vx > DOCK - 60;
+    const vx = Math.min(DOCK, cam - 178 + 46 * fast * dir), cx = Math.min(DOCK, cam + ahead + reach * fast * dir - clamp(ahead + cat.lap * .48 - half, 0, 70) * (1 - face) / 2); // 細い画面で左へ走るときは、しっぽが切れないよう内側へ
+    const hop = smooth((vx - (DOCK - 300)) / 240), home = vx > DOCK - 60;
     const way = path(cx), y = home ? 66 : hop ? 66 * hop + 80 * Math.sin(Math.PI * hop) : way.y;
     const turn = Math.abs(face) < .12 ? .12 * Math.sign(face || 1) : face;
-    at('cat', `translate(${f1(cx)} ${f1(FLOOR - y)}) scale(${home ? 1 : turn.toFixed(3)} 1)`);
-    $('catRun').style.display = home ? 'none' : ''; $('catNap').style.display = home ? '' : 'none';
-    if (!home) drawCat(cx / 250 * Math.PI * 2 * dir, hop > 0 && hop < 1 ? 0 : cx >= DOCK ? 1 : rest, hop > .02 && hop < .98 ? 1 : way.air, dir < 0, t);
+    const pop = clamp((now - swap) / 380), hush = home ? 1 : rest * (hop ? 0 : 1), back = dir > 0 && hush > .6 && !home && !way.air ? -1 : 1; // 逃げて止まったら、うしろのそうじきを見る
+    look += (back - look) * (1 - Math.exp(-dt * 16));
+    at('cat', `translate(${f1(cx)} ${f1(FLOOR - y - 34 * Math.sin(Math.PI * pop))}) scale(${home ? 1 : wide(face, .4).toFixed(3)} 1) rotate(${f1(way.air && !hop ? way.tilt * smooth(Math.min(way.t, 1 - way.t) * 4) : 0)} 0 -70)`);
+    cat.draw(poseCat(cx, way, home ? 1 : hop, home || cx >= DOCK && !hop ? 0 : rest, t), wide(look, .55), home ? 'sleep' : hop ? 'calm' : hush > .5 ? 'calm' : dir < 0 ? 'hunt' : 'scared', home ? 8 : 5 * (1 - rest));
+    $('zzz').style.display = home ? '' : 'none'; at('zzz', `translate(${f1(cat.top[0] + 6)} ${f1(cat.top[1] - 4)})`);
     // 追われる側に回ったほうの頭の上に「！」
-    const g = (now - turned) / 620, run = dir > 0 ? [cx + 84, FLOOR - way.y - 196] : [vx, FLOOR - 86];
+    const g = (now - turned) / 620, run = dir > 0 ? [cx + cat.top[0], FLOOR - way.y + cat.top[1] - 14] : [vx, FLOOR - 86];
     at('gasp', `translate(${f1(run[0])} ${f1(run[1])}) scale(${g < 1 && !home ? f1(1.25 * Math.min(1, g * 7)) : 0})`);
     const shake = home ? 0 : Math.sin(vx / 9) * 2.2 * clamp(speed / 500);
     at('vac', `translate(${f1(vx)} ${f1(FLOOR + shake)}) scale(${turn.toFixed(3)} 1)`);
@@ -191,6 +190,10 @@
     const got = vx > 6060; $('sock').style.display = got ? '' : 'none';
     $('hung').style.display = got ? 'none' : ''; at('hung', `translate(0 ${f1(236 * clamp((cx - 6060) / 150) ** 2)})`); // ネコが通ると落ちて、そうじきが拾う
     [...$('puffs').children].forEach((c, i) => { const k = ((vx * dir / 150 + i / 3) % 1 + 1) % 1; c.setAttribute('cx', f1(-96 - k * 74)); c.setAttribute('cy', f1(-14 - k * 26)); c.setAttribute('r', f1((5 + k * 14) * clamp(speed / 500) * (home ? 0 : 1))); c.setAttribute('opacity', f1(1 - k)); });
+
+    // 走り出したら選ぶ所を小さくたたみ、はじめの場所へもどって止まったら、また開く
+    if (speed > 260 && Math.abs(cam - was) > 120 && pick.classList.contains('open')) open(false);
+    if (speed < 40) { if (cam < 60 && was > 60) open(true); was = cam; }
 
     // 通ったあとの部屋。どれも場所だけで決まるので、もどれば元にもどる
     letters.forEach((l, i) => { l.style.transform = `translateY(${f1(-54 * clamp(speed / 500) * Math.exp(-(((cx - homes[i]) / 95) ** 2)))}px)`; });
@@ -211,5 +214,5 @@
   // Tab で文章の中のリンクへ移ったら、そこまで走る
   document.addEventListener('focusin', (e) => { const c = e.target.closest('.card'); if (c) { $('stage').scrollTo(0, 0); scrollTo({ top: Math.min(1, +c.style.getPropertyValue('--x') / END) * maxScroll(), behavior: 'smooth' }); } });
   document.fonts.ready.then(() => { shape = ''; size(); wake(); });
-  size(); cam = goal(); wake();
+  choose(true); size(); cam = was = goal(); open(cam < 60); wake();
 })();
